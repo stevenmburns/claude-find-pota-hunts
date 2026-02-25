@@ -26,26 +26,25 @@ PAGE_SIZE = 100
 
 def fetch_logbook(token: str) -> list[dict]:
     """Page through /user/logbook?hunterOnly=1 and return all entries."""
+    url = f"{API_BASE}/user/logbook"
     headers = {"Authorization": token}
     all_entries = []
     page = 1
 
     while True:
-        url = f"{API_BASE}/user/logbook"
         params = {"hunterOnly": "1", "page": page, "count": PAGE_SIZE}
         resp = requests.get(url, params=params, headers=headers, timeout=30)
         resp.raise_for_status()
         data = resp.json()
 
         entries = data.get("entries", [])
-        total = data.get("total", data.get("count", None))
+        total = data.get("total") or data.get("count")
 
         all_entries.extend(entries)
+        of_total = f" / {total}" if total else ""
         print(
             f"  Page {page}: got {len(entries)} entries "
-            f"(total so far: {len(all_entries)}"
-            + (f" / {total}" if total else "")
-            + ")",
+            f"(total so far: {len(all_entries)}{of_total})",
             file=sys.stderr,
         )
 
@@ -56,7 +55,7 @@ def fetch_logbook(token: str) -> list[dict]:
     return all_entries
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch POTA hunter QSO history")
     parser.add_argument("--token", help="Bearer token (from browser)")
     parser.add_argument("--token-file", help="File containing the bearer token")
